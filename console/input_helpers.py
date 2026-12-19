@@ -7,7 +7,7 @@ from exceptions import AppError
 def ask(prompt: str) -> str:
     while True:
         value = input(prompt).strip()
-        if value:
+        if not value:
             print("Input cannot be empty. Please try again.")
             continue
         return value
