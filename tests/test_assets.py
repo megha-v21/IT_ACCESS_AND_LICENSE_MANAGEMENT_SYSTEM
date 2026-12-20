@@ -9,7 +9,7 @@ from repositories.asset_repository import InMemoryAssetRepository
 from repositories.assignment_repository import InMemoryAssignmentRepository
 from repositories.employee_repository import InMemoryEmployeeRepository
 from services.asset_service import AssetService
-from services.assignemnt_service import AssignmentService
+from services.assignment_service import AssignmentService
 from services.employee_service import EmployeeService
 
 DAY = date(2026, 12, 10)
