@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+
 from models.employee import Employee
 
 
@@ -9,7 +10,11 @@ class IEmployeeRepository(ABC):
 
     @abstractmethod
     def get(self, employee_id: str) -> Employee | None:
-        """Retrieve an employee by ID, or none if not found."""
+        """Retrieve an employee by ID, or None if not found."""
+
+    @abstractmethod
+    def update(self, employee: Employee) -> None:
+        """Save changes to an existing employee."""
 
     @abstractmethod
     def list_all(self) -> list[Employee]:
@@ -25,6 +30,9 @@ class InMemoryEmployeeRepository(IEmployeeRepository):
 
     def get(self, employee_id: str) -> Employee | None:
         return self._employees.get(employee_id)
+
+    def update(self, employee: Employee) -> None:
+        self._employees[employee.employee_id] = employee
 
     def list_all(self) -> list[Employee]:
         return list(self._employees.values())

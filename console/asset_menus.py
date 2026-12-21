@@ -4,7 +4,7 @@ from enum import Enum
 from console.context import AppContext
 from console.input_helpers import ask, ask_date, ask_int
 from exceptions import AppError
-from models.assets import AssetType
+from models.asset import AssetType
 from models.assignment import ReturnCondition
 
 

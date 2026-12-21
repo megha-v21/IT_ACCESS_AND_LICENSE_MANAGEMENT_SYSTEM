@@ -3,7 +3,7 @@ from datetime import date
 
 from exceptions import AppError
 from models.alert import Alert, AlertType
-from models.assets import AssetType
+from models.asset import AssetType
 from models.employee import Role
 from repositories.asset_repository import InMemoryAssetRepository
 from repositories.employee_repository import InMemoryEmployeeRepository

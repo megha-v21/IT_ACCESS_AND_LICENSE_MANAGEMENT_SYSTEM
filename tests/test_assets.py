@@ -2,7 +2,7 @@ import unittest
 from datetime import date
 
 from exceptions import AppError
-from models.assets import AssetStatus, AssetType
+from models.asset import AssetStatus, AssetType
 from models.assignment import ReturnCondition
 from models.employee import Role
 from repositories.asset_repository import InMemoryAssetRepository
