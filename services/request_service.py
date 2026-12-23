@@ -67,7 +67,7 @@ class RequestService:
 
         self._refuse_duplicate(employee.employee_id, request_type, item)
         approver = self._approvers.find_approver(
-            employee, (project_id or "").strip() or None, today
+            employee, (project_id or "").strip() or None
         )
 
         request = Request(
@@ -109,3 +109,63 @@ class RequestService:
                     f"You already have a pending request for {item} "
                     f"({existing.request_id})."
                 )
+
+    def get_request(self, request_id: str) -> Request:
+        request = self._requests.get(request_id.strip().upper())
+        if request is None:
+            raise AppError(f"Request {request_id.strip()} not found.")
+        return request
+
+    def approve_request(
+        self, request_id: str, decider_id: str, today: date,
+        comment: str | None = None,
+    ) -> Request:
+        return self._decide(
+            request_id, decider_id, today, RequestStatus.APPROVED, comment
+        )
+
+    def reject_request(
+        self, request_id: str, decider_id: str, today: date, comment: str
+    ) -> Request:
+        if not comment or not comment.strip():
+            raise AppError("A reason is required to reject a request.")
+        return self._decide(
+            request_id, decider_id, today, RequestStatus.REJECTED, comment.strip()
+        )
+
+    def cancel_request(
+        self, request_id: str, employee_id: str, today: date
+    ) -> Request:
+        request = self.get_request(request_id)
+        if request.employee_id != employee_id.strip():
+            raise AppError("You can only cancel your own requests.")
+        request.change_status(RequestStatus.CANCELLED)
+        request.decided_on = today
+        self._requests.update(request)
+        return request
+
+    def pending_for_approver(self, person_id: str, today: date) -> list[Request]:
+        return [
+            r for r in self._requests.list_all()
+            if r.status == RequestStatus.PENDING_APPROVAL
+            and self._approvers.may_decide(r, person_id.strip(), today)
+        ]
+
+    def requests_for_employee(self, employee_id: str) -> list[Request]:
+        return [
+            r for r in self._requests.list_all()
+            if r.employee_id == employee_id.strip()
+        ]
+
+    def _decide(
+        self, request_id: str, decider_id: str, today: date,
+        new_status: RequestStatus, comment: str | None,
+    ) -> Request:
+        request = self.get_request(request_id)
+        if not self._approvers.may_decide(request, decider_id.strip(), today):
+            raise AppError("You are not allowed to decide this request.")
+        request.change_status(new_status)  # raises if the move is not allowed
+        request.decided_on = today
+        request.decision_comment = comment
+        self._requests.update(request)
+        return request
