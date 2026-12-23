@@ -104,3 +104,6 @@ class AssignmentService:
             if self._assets.get_asset(assignment.serial_number).asset_type == asset_type:
                 return assignment
         return None
+
+    def holds_asset_type(self, employee_id: str, asset_type: AssetType) -> bool:
+        return self._find_held_of_type(employee_id, asset_type) is not None
