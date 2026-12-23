@@ -29,6 +29,10 @@ class JsonRequestRepositoryTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "requests.json"
 
+    def new_repository(self) -> JsonRequestRepository:
+        # a new object on the same file, like restarting the program
+        return JsonRequestRepository(self.path)
+
     def test_request_survives_reload_with_all_fields(self):
         original = make_request()
         self.new_repository().add(original)

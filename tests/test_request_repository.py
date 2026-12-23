@@ -54,6 +54,11 @@ class InMemoryRequestRepositoryTest(unittest.TestCase):
         self.repository.add(make_request("R1002"))
         self.assertEqual(len(self.repository.list_all()), 2)
 
+    def test_duplicate_id_is_refused(self):
+        self.repository.add(make_request("R1001"))
+        with self.assertRaises(AppError):
+            self.repository.add(make_request("R1001"))
+
 
 if __name__ == "__main__":
     unittest.main()

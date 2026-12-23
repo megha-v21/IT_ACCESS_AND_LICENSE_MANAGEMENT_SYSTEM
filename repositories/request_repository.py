@@ -30,6 +30,8 @@ class InMemoryRequestRepository(IRequestRepository):
         self._requests: dict[str, Request] = {}
 
     def add(self, request: Request) -> None:
+        if request.request_id in self._requests:
+            raise AppError(f"Request {request.request_id} already exists.")
         self._requests[request.request_id] = request
 
     def get(self, request_id: str) -> Request | None:
