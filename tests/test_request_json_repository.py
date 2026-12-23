@@ -6,7 +6,6 @@ from pathlib import Path
 from exceptions import AppError
 from models.request import Request, RequestStatus, RequestType
 from repositories.json_request_repository import JsonRequestRepository
-from repositories.json_store import JsonFileStore
 
 
 def make_request(request_id: str = "R1001") -> Request:
@@ -29,10 +28,6 @@ class JsonRequestRepositoryTest(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "requests.json"
-
-    def new_repository(self) -> JsonRequestRepository:
-        # a new object on the same file, like restarting the program
-        return JsonRequestRepository(JsonFileStore(self.path))
 
     def test_request_survives_reload_with_all_fields(self):
         original = make_request()
