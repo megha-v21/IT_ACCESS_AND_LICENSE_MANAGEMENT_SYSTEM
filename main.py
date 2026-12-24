@@ -1,17 +1,24 @@
 from pathlib import Path
+
 import config
 from console.context import AppContext
 from console.menus import login_menu
 from models.employee import Role
 from repositories.json_asset_repository import JsonAssetRepository
 from repositories.json_assignment_repository import JsonAssignmentRepository
+from repositories.json_delegation_repository import JsonDelegationRepository
 from repositories.json_employee_repository import JsonEmployeeRepository
 from repositories.json_license_repository import JsonLicenseRepository
+from repositories.json_project_repository import JsonProjectRepository
+from repositories.json_request_repository import JsonRequestRepository
 from services.alert_service import AlertService
+from services.approver_service import ApproverService
 from services.asset_service import AssetService
 from services.assignment_service import AssignmentService
 from services.auth_service import AuthService
+from services.delegation_service import DelegationService
 from services.employee_service import EmployeeService
+from services.fulfilment_service import FulfilmentService
 from services.holdings_service import HoldingsService
 from services.license_service import LicenseService
 from services.notification_service import (
@@ -20,7 +27,11 @@ from services.notification_service import (
     MultiChannelNotificationService,
 )
 from services.offboarding_service import OffboardingService
+from services.project_service import ProjectService
 from services.report_service import ReportService
+from services.request_alert_publisher import RequestAlertPublisher
+from services.request_maintenance_service import RequestMaintenanceService
+from services.request_service import RequestService
 from services.seat_allocator import SeatAllocator
 from services.seat_policy import WarnOnlySeatPolicy
 
@@ -31,8 +42,7 @@ def seed_admin(employee_service: EmployeeService) -> None:
             "A001", "Admin", "IT", Role.ADMIN, "admin123")
 
 
-def main() -> None:
-    data_dir = Path(config.DATA_DIR)
+def build_context(data_dir: Path) -> AppContext:
     employee_repository = JsonEmployeeRepository(data_dir / "employees.json")
     employee_service = EmployeeService(employee_repository)
     asset_service = AssetService(JsonAssetRepository(data_dir / "assets.json"))
@@ -44,12 +54,24 @@ def main() -> None:
     license_service = LicenseService(
         JsonLicenseRepository(data_dir / "licenses.json"))
     notifier = MultiChannelNotificationService(
-        [ConsoleNotificationService(), FileNotificationService()]
+        [
+            ConsoleNotificationService(),
+            FileNotificationService(data_dir / config.ALERT_LOG_FILE),
+        ]
     )
     seat_allocator = SeatAllocator(
         license_service, employee_repository, WarnOnlySeatPolicy(), notifier
     )
-    context = AppContext(
+
+    project_repository = JsonProjectRepository(data_dir / "projects.json")
+    delegation_repository = JsonDelegationRepository(
+        data_dir / "delegations.json")
+    request_repository = JsonRequestRepository(data_dir / "requests.json")
+    approver_service = ApproverService(
+        employee_repository, project_repository, delegation_repository
+    )
+
+    return AppContext(
         auth_service=AuthService(employee_repository),
         employee_service=employee_service,
         asset_service=asset_service,
@@ -70,8 +92,31 @@ def main() -> None:
         report_service=ReportService(
             asset_service, license_service, assignment_service, employee_repository
         ),
+        request_service=RequestService(
+            request_repository, employee_repository, approver_service,
+            assignment_service,
+        ),
+        fulfilment_service=FulfilmentService(
+            request_repository, employee_repository, assignment_service,
+            asset_service, license_service, seat_allocator,
+        ),
+        request_alert_publisher=RequestAlertPublisher(
+            RequestMaintenanceService(
+                request_repository, employee_repository, approver_service
+            ),
+            notifier,
+        ),
+        project_service=ProjectService(
+            project_repository, employee_repository),
+        delegation_service=DelegationService(
+            delegation_repository, employee_repository
+        ),
     )
-    seed_admin(employee_service)
+
+
+def main() -> None:
+    context = build_context(Path(config.DATA_DIR))
+    seed_admin(context.employee_service)
     login_menu(context)
 
 

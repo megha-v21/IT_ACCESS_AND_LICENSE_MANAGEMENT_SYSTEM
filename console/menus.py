@@ -4,6 +4,7 @@ from console.employee_menus import employees_menu, offboarding_menu
 from console.input_helpers import ask, ask_int
 from console.license_menus import alerts_menu, licenses_menu
 from console.report_menus import reports_menu
+from console.request_menus import request_admin_menu, requests_menu
 from exceptions import AppError
 from models.employee import Employee, Role
 
@@ -35,8 +36,22 @@ def role_menu(employee: Employee, context: AppContext) -> None:
     if employee.role == Role.ADMIN:
         admin_menu(employee, context)
     else:
-        print(
-            f"Welcome, {employee.name}. No actions are available for your role yet.")
+        staff_menu(employee, context)
+
+
+def staff_menu(employee: Employee, context: AppContext) -> None:
+    while True:
+        print(f"\n--- Menu ({employee.name}) ---")
+        print("1. Requests and approvals")
+        print("2. Logout")
+        choice = ask_int("Choose: ")
+
+        if choice == 1:
+            requests_menu(employee, context)
+        elif choice == 2:
+            return
+        else:
+            print("Please choose 1 or 2.")
 
 
 def admin_menu(admin: Employee, context: AppContext) -> None:
@@ -49,7 +64,9 @@ def admin_menu(admin: Employee, context: AppContext) -> None:
         print("5. Alerts")
         print("6. Offboarding")
         print("7. Reports")
-        print("8. Logout")
+        print("8. Requests and approvals")
+        print("9. Request administration")
+        print("10. Logout")
         choice = ask_int("Choose: ")
 
         if choice == 1:
@@ -67,6 +84,10 @@ def admin_menu(admin: Employee, context: AppContext) -> None:
         elif choice == 7:
             reports_menu(context)
         elif choice == 8:
+            requests_menu(admin, context)
+        elif choice == 9:
+            request_admin_menu(admin, context)
+        elif choice == 10:
             return
         else:
-            print("Please choose 1 to 8.")
+            print("Please choose 1 to 10.")
