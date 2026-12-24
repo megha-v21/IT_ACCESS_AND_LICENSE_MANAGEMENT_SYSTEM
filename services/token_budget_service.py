@@ -35,7 +35,7 @@ class TokenBudgetService:
         plan = self._plans.get_plan(plan_id)
         if tokens < 1:
             raise AppError("The number of tokens must be at least 1.")
-        target_id = self._resolve_target(target_type, target_id)
+        target_id = self.resolve_target(target_type, target_id)
 
         # Everything already allocated, except what this target held before.
         others = sum(
@@ -65,7 +65,7 @@ class TokenBudgetService:
             a.tokens for a in self._allocations.list_for_plan(plan.plan_id))
         return plan.monthly_token_budget - used
 
-    def _resolve_target(self, target_type: TargetType, target_id: str) -> str:
+    def resolve_target(self, target_type: TargetType, target_id: str) -> str:
         target_id = target_id.strip()
         if target_type == TargetType.USER:
             employee = self._employees.get(target_id)

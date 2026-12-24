@@ -1,5 +1,7 @@
 from datetime import date
-
+from models.top_up import BudgetLevel
+from services.ai_seat_service import AISeatService
+from services.top_up_service import TopUpService
 from exceptions import AppError
 from models.assignment import ReturnCondition
 from models.employee import EmployeeStatus, Role
@@ -21,6 +23,8 @@ class FulfilmentService:
         assets: AssetService,
         licenses: LicenseService | None = None,
         seats: SeatAllocator | None = None,
+        ai_seats: AISeatService | None = None,
+        top_ups: TopUpService | None = None,
     ) -> None:
         self._requests = requests
         self._employees = employees
@@ -28,6 +32,8 @@ class FulfilmentService:
         self._assets = assets
         self._licenses = licenses
         self._seats = seats
+        self._ai_seats = ai_seats
+        self._top_ups = top_ups
 
     def approved_requests(self) -> list[Request]:
         return [
@@ -87,6 +93,32 @@ class FulfilmentService:
             )
         # Raises (and leaves the request APPROVED) if no seat can be given.
         self._seats.allocate(license_id, request.employee_id, today)
+        return self._mark_fulfilled(request, today)
+
+    def fulfil_ai_access_request(
+        self, request_id: str, admin_id: str, today: date
+    ) -> Request:
+        if self._ai_seats is None:
+            raise AppError("AI access fulfilment is not set up.")
+        self._require_admin(admin_id)
+        request = self._get_fulfillable(request_id, RequestType.AI_ACCESS)
+        self._ai_seats.grant(request.item, request.employee_id, today)
+        return self._mark_fulfilled(request, today)
+
+    def fulfil_token_increase_request(
+        self, request_id: str, admin_id: str, today: date
+    ) -> Request:
+        if self._top_ups is None:
+            raise AppError("Token increase fulfilment is not set up.")
+        self._require_admin(admin_id)
+        request = self._get_fulfillable(
+            request_id, RequestType.AI_TOKEN_INCREASE)
+        if request.tokens is None:
+            raise AppError(f"{request.request_id} has no token amount.")
+        self._top_ups.grant_top_up(
+            request.item, BudgetLevel.USER, request.employee_id,
+            request.tokens, today,
+        )
         return self._mark_fulfilled(request, today)
 
     def _get_fulfillable(
