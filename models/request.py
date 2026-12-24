@@ -59,6 +59,7 @@ class Request:
     decided_on: date | None = None
     is_replacement: bool = False
     reminder_sent: bool = False
+    fulfilled_on: date | None = None
 
     def change_status(self, new_status: RequestStatus) -> None:
         """Move to new_status, or raise AppError if the move is not allowed."""
