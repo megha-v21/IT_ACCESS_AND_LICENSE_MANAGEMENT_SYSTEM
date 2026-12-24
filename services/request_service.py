@@ -66,9 +66,9 @@ class RequestService:
             )
 
         self._refuse_duplicate(employee.employee_id, request_type, item)
-        approver = self._approvers.find_approver(
-            employee, (project_id or "").strip() or None
-        )
+
+        project = (project_id or "").strip().upper() or None
+        approver = self._approvers.find_approver(employee, project)
 
         request = Request(
             request_id=self._requests.next_id(),
@@ -77,7 +77,7 @@ class RequestService:
             item=item,
             reason=reason,
             created_on=today,
-            project_id=(project_id or "").strip() or None,
+            project_id=project,
             needed_by=needed_by,
             approver_id=approver.employee_id,
             is_replacement=is_replacement,

@@ -8,6 +8,8 @@ from repositories.employee_repository import IEmployeeRepository
 from repositories.request_repository import IRequestRepository
 from services.asset_service import AssetService
 from services.assignment_service import AssignmentService
+from services.license_service import LicenseService
+from services.seat_allocator import SeatAllocator
 
 
 class FulfilmentService:
@@ -17,11 +19,15 @@ class FulfilmentService:
         employees: IEmployeeRepository,
         assignments: AssignmentService,
         assets: AssetService,
+        licenses: LicenseService | None = None,
+        seats: SeatAllocator | None = None,
     ) -> None:
         self._requests = requests
         self._employees = employees
         self._assignments = assignments
         self._assets = assets
+        self._licenses = licenses
+        self._seats = seats
 
     def approved_requests(self) -> list[Request]:
         return [
@@ -38,16 +44,7 @@ class FulfilmentService:
         old_condition: ReturnCondition | None = None,
     ) -> Request:
         self._require_admin(admin_id)
-        request = self._requests.get(request_id.strip().upper())
-        if request is None:
-            raise AppError(f"Request {request_id.strip()} not found.")
-        if request.request_type != RequestType.ASSET:
-            raise AppError(f"{request.request_id} is not an asset request.")
-        if not can_move_to(request.status, RequestStatus.FULFILLED):
-            raise AppError(
-                f"{request.request_id} is {request.status.value}, "
-                "so it cannot be fulfilled."
-            )
+        request = self._get_fulfillable(request_id, RequestType.ASSET)
 
         asset = self._assets.get_asset(serial_number)
         if asset.asset_type.value != request.item:
@@ -72,7 +69,45 @@ class FulfilmentService:
             self._assignments.replace_asset(
                 old_serial, asset.serial_number, old_condition, today
             )
+        return self._mark_fulfilled(request, today)
 
+    def fulfil_license_request(
+        self, request_id: str, admin_id: str, license_id: str, today: date
+    ) -> Request:
+        if self._licenses is None or self._seats is None:
+            raise AppError("License fulfilment is not set up.")
+        self._require_admin(admin_id)
+        request = self._get_fulfillable(request_id, RequestType.LICENSE)
+
+        lic = self._licenses.get_license(license_id)
+        if lic.software_name.casefold() != request.item.casefold():
+            raise AppError(
+                f"{request.request_id} asks for {request.item}, "
+                f"but {license_id.strip()} is {lic.software_name}."
+            )
+        # Raises (and leaves the request APPROVED) if no seat can be given.
+        self._seats.allocate(license_id, request.employee_id, today)
+        return self._mark_fulfilled(request, today)
+
+    def _get_fulfillable(
+        self, request_id: str, expected_type: RequestType
+    ) -> Request:
+        request = self._requests.get(request_id.strip().upper())
+        if request is None:
+            raise AppError(f"Request {request_id.strip()} not found.")
+        if request.request_type != expected_type:
+            raise AppError(
+                f"{request.request_id} is not a "
+                f"{expected_type.value.lower()} request."
+            )
+        if not can_move_to(request.status, RequestStatus.FULFILLED):
+            raise AppError(
+                f"{request.request_id} is {request.status.value}, "
+                "so it cannot be fulfilled."
+            )
+        return request
+
+    def _mark_fulfilled(self, request: Request, today: date) -> Request:
         request.change_status(RequestStatus.FULFILLED)
         request.fulfilled_on = today
         self._requests.update(request)
