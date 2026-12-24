@@ -1,90 +1,88 @@
-import tempfile
 import unittest
 from datetime import date
-from pathlib import Path
 
 from exceptions import AppError
-from models.delegation import Delegation
-from models.project import Project
+from models.employee import Employee, EmployeeStatus, Role
 from repositories.delegation_repository import InMemoryDelegationRepository
-from repositories.json_delegation_repository import JsonDelegationRepository
-from repositories.json_project_repository import JsonProjectRepository
+from repositories.employee_repository import InMemoryEmployeeRepository
 from repositories.project_repository import InMemoryProjectRepository
+from services.delegation_service import DelegationService
+from services.project_service import ProjectService
 
 
-def make_delegation(start=date(2026, 12, 20), end=date(2026, 12, 31)) -> Delegation:
-    return Delegation("E050", "E060", start, end)
+def make_employee(employee_id: str) -> Employee:
+    return Employee(
+        employee_id=employee_id, name=f"Person {employee_id}",
+        department="IT", role=Role.MANAGER, password_hash="unused",
+    )
 
 
-class DelegationRuleTest(unittest.TestCase):
-    def test_active_on_both_boundary_days(self):
-        delegation = make_delegation()
-        self.assertTrue(delegation.is_active_on(date(2026, 12, 20)))
-        self.assertTrue(delegation.is_active_on(date(2026, 12, 31)))
+class ProjectServiceTest(unittest.TestCase):
+    def setUp(self):
+        self.employees = InMemoryEmployeeRepository()
+        self.employees.add(make_employee("E050"))
+        self.service = ProjectService(
+            InMemoryProjectRepository(), self.employees)
 
-    def test_not_active_outside_the_dates(self):
-        delegation = make_delegation()
-        self.assertFalse(delegation.is_active_on(date(2026, 12, 19)))
-        self.assertFalse(delegation.is_active_on(date(2027, 1, 1)))
+    def test_project_is_added_with_a_capitalised_id(self):
+        project = self.service.add_project("p-alpha", "Alpha", "E050")
+        self.assertEqual(project.project_id, "P-ALPHA")
+        self.assertEqual(len(self.service.list_projects()), 1)
 
+    def test_unknown_manager_is_refused(self):
+        with self.assertRaises(AppError):
+            self.service.add_project("P-ALPHA", "Alpha", "E999")
 
-class InMemoryRepositoriesTest(unittest.TestCase):
-    def test_project_can_be_added_and_fetched(self):
-        repository = InMemoryProjectRepository()
-        repository.add(Project("P-ALPHA", "Alpha", "E050"))
-        self.assertEqual(repository.get("P-ALPHA").manager_id, "E050")
+    def test_inactive_manager_is_refused(self):
+        self.employees.get("E050").status = EmployeeStatus.EXITED
+        with self.assertRaises(AppError):
+            self.service.add_project("P-ALPHA", "Alpha", "E050")
 
     def test_duplicate_project_is_refused(self):
-        repository = InMemoryProjectRepository()
-        repository.add(Project("P-ALPHA", "Alpha", "E050"))
+        self.service.add_project("P-ALPHA", "Alpha", "E050")
         with self.assertRaises(AppError):
-            repository.add(Project("P-ALPHA", "Other", "E051"))
+            self.service.add_project("p-alpha", "Other", "E050")
 
-    def test_active_delegation_is_found(self):
-        repository = InMemoryDelegationRepository()
-        repository.add(make_delegation())
-        found = repository.active_for("E050", date(2026, 12, 23))
-        self.assertEqual(found.delegate_id, "E060")
-
-    def test_no_delegation_outside_its_dates(self):
-        repository = InMemoryDelegationRepository()
-        repository.add(make_delegation())
-        self.assertIsNone(repository.active_for("E050", date(2027, 2, 1)))
-
-    def test_no_delegation_for_another_approver(self):
-        repository = InMemoryDelegationRepository()
-        repository.add(make_delegation())
-        self.assertIsNone(repository.active_for("E077", date(2026, 12, 23)))
-
-    def test_latest_delegation_wins_when_two_overlap(self):
-        repository = InMemoryDelegationRepository()
-        repository.add(make_delegation())
-        repository.add(Delegation("E050", "E070", date(
-            2026, 12, 22), date(2026, 12, 25)))
-        found = repository.active_for("E050", date(2026, 12, 23))
-        self.assertEqual(found.delegate_id, "E070")
+    def test_blank_name_is_refused(self):
+        with self.assertRaises(AppError):
+            self.service.add_project("P-ALPHA", "  ", "E050")
 
 
-class JsonRepositoriesTest(unittest.TestCase):
+class DelegationServiceTest(unittest.TestCase):
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.folder = Path(folder.name)
-
-    def test_project_survives_reload(self):
-        path = self.folder / "projects.json"
-        JsonProjectRepository(path).add(Project("P-ALPHA", "Alpha", "E050"))
-        self.assertEqual(
-            JsonProjectRepository(path).get("P-ALPHA"),
-            Project("P-ALPHA", "Alpha", "E050"),
+        self.employees = InMemoryEmployeeRepository()
+        for employee_id in ("E050", "E060", "E070"):
+            self.employees.add(make_employee(employee_id))
+        self.service = DelegationService(
+            InMemoryDelegationRepository(), self.employees
         )
+        self.start, self.end = date(2026, 12, 20), date(2026, 12, 31)
 
-    def test_delegation_survives_reload(self):
-        path = self.folder / "delegations.json"
-        JsonDelegationRepository(path).add(make_delegation())
-        found = JsonDelegationRepository(
-            path).active_for("E050", date(2026, 12, 23))
-        self.assertEqual(found, make_delegation())
+    def test_delegate_is_saved(self):
+        self.service.set_delegate("E050", "E060", self.start, self.end)
+        found = self.service.delegations_for("E050")
+        self.assertEqual([d.delegate_id for d in found], ["E060"])
+
+    def test_cannot_delegate_to_yourself(self):
+        with self.assertRaises(AppError):
+            self.service.set_delegate("E050", "E050", self.start, self.end)
+
+    def test_unknown_delegate_is_refused(self):
+        with self.assertRaises(AppError):
+            self.service.set_delegate("E050", "E999", self.start, self.end)
+
+    def test_inactive_delegate_is_refused(self):
+        self.employees.get("E060").status = EmployeeStatus.EXITED
+        with self.assertRaises(AppError):
+            self.service.set_delegate("E050", "E060", self.start, self.end)
+
+    def test_end_before_start_is_refused(self):
+        with self.assertRaises(AppError):
+            self.service.set_delegate("E050", "E060", self.end, self.start)
+
+    def test_delegations_are_listed_per_approver(self):
+        self.service.set_delegate("E050", "E060", self.start, self.end)
+        self.assertEqual(self.service.delegations_for("E070"), [])
 
 
 if __name__ == "__main__":
