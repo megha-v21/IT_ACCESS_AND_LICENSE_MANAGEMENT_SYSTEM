@@ -31,6 +31,7 @@ def request_to_dict(request: Request) -> dict:
         "is_replacement": request.is_replacement,
         "reminder_sent": request.reminder_sent,
         "fulfilled_on": _date_to_text(request.fulfilled_on),
+        "escalated_on": _date_to_text(request.escalated_on),
     }
 
 
@@ -51,6 +52,7 @@ def request_from_dict(data: dict) -> Request:
         is_replacement=data["is_replacement"],
         reminder_sent=data["reminder_sent"],
         fulfilled_on=_text_to_date(data["fulfilled_on"]),
+        escalated_on=_text_to_date(data.get("escalated_on")),
     )
 
 
