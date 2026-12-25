@@ -15,11 +15,12 @@ from models.request import Request, RequestType
 _TYPE_CHOICES = {
     1: (RequestType.ASSET, "Asset"),
     2: (RequestType.LICENSE, "License"),
-    3: (RequestType.AI_ACCESS, "AI tool access"),
+    3: (RequestType.AI_ACCESS, "AI plan access"),
+    4: (RequestType.AI_TOKEN_INCREASE, "AI token increase"),
 }
 
-
 # ---------- everyone ----------
+
 
 def requests_menu(employee: Employee, context: AppContext) -> None:
     while True:
@@ -56,7 +57,7 @@ def _ask_request_type() -> RequestType:
         print(f"{number}. {label}")
     choice = ask_int("Request type: ")
     if choice not in _TYPE_CHOICES:
-        raise AppError("Please choose 1, 2 or 3.")
+        raise AppError("Please choose 1, 2, 3 or 4.")
     return _TYPE_CHOICES[choice][0]
 
 
@@ -66,19 +67,22 @@ def _item_prompt(request_type: RequestType) -> str:
         return f"Asset type ({options}): "
     if request_type == RequestType.LICENSE:
         return "Software name: "
-    return "AI tool name: "
+    return "AI plan ID (for example AI1): "
 
 
 def _submit(employee: Employee, context: AppContext) -> None:
     request_type = _ask_request_type()
     item = ask(_item_prompt(request_type))
+    tokens = None
+    if request_type == RequestType.AI_TOKEN_INCREASE:
+        tokens = ask_int("Extra tokens needed: ")
     reason = ask("Reason: ")
     project = ask_optional("Project ID (press Enter to skip): ")
     needed_by = ask_optional_date("Needed by, YYYY-MM-DD (Enter to skip): ")
     today = ask_date("Today (YYYY-MM-DD): ")
     request = context.request_service.submit_request(
         employee.employee_id, request_type, item, reason, today,
-        project, needed_by,
+        project, needed_by, tokens=tokens,
     )
     kind = " (replacement)" if request.is_replacement else ""
     print(
@@ -147,10 +151,12 @@ def request_admin_menu(admin: Employee, context: AppContext) -> None:
         print("2. View approved requests waiting for fulfilment")
         print("3. Fulfil an asset request")
         print("4. Fulfil a license request")
-        print("5. Add a project")
-        print("6. View projects")
-        print("7. Run request checks (reminders, escalation, expiry)")
-        print("8. Back")
+        print("5. Fulfil an AI access request")
+        print("6. Fulfil an AI token increase request")
+        print("7. Add a project")
+        print("8. View projects")
+        print("9. Run request checks (reminders, escalation, expiry)")
+        print("10. Back")
         choice = ask_int("Choose: ")
 
         if choice == 1:
@@ -162,15 +168,19 @@ def request_admin_menu(admin: Employee, context: AppContext) -> None:
         elif choice == 4:
             run_action(lambda: _fulfil_license(admin, context))
         elif choice == 5:
-            run_action(lambda: _add_project(context))
+            run_action(lambda: _fulfil_ai_access(admin, context))
         elif choice == 6:
-            _list_projects(context)
+            run_action(lambda: _fulfil_token_increase(admin, context))
         elif choice == 7:
-            run_action(lambda: _run_checks(context))
+            run_action(lambda: _add_project(context))
         elif choice == 8:
+            _list_projects(context)
+        elif choice == 9:
+            run_action(lambda: _run_checks(context))
+        elif choice == 10:
             return
         else:
-            print("Please choose 1 to 8.")
+            print("Please choose 1 to 10.")
 
 
 def _fulfil_asset(admin: Employee, context: AppContext) -> None:
@@ -197,6 +207,30 @@ def _fulfil_license(admin: Employee, context: AppContext) -> None:
         request_id, admin.employee_id, license_id, today
     )
     print(f"Request {request.request_id} fulfilled.")
+
+
+def _fulfil_ai_access(admin: Employee, context: AppContext) -> None:
+    request_id = ask("Request ID: ")
+    today = ask_date("Today (YYYY-MM-DD): ")
+    request = context.fulfilment_service.fulfil_ai_access_request(
+        request_id, admin.employee_id, today
+    )
+    print(
+        f"Request {request.request_id} fulfilled. "
+        f"{request.employee_id} now has access to {request.item}."
+    )
+
+
+def _fulfil_token_increase(admin: Employee, context: AppContext) -> None:
+    request_id = ask("Request ID: ")
+    today = ask_date("Today (YYYY-MM-DD): ")
+    request = context.fulfilment_service.fulfil_token_increase_request(
+        request_id, admin.employee_id, today
+    )
+    print(
+        f"Request {request.request_id} fulfilled. {request.tokens:,} extra "
+        f"tokens granted on {request.item} for this billing cycle."
+    )
 
 
 def _add_project(context: AppContext) -> None:
@@ -232,6 +266,8 @@ def _describe(request: Request) -> str:
         text += " | replacement"
     if request.decision_comment:
         text += f" | note: {request.decision_comment}"
+    if request.tokens:
+        text += f" | {request.tokens:,} tokens"
     return text
 
 

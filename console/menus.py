@@ -7,6 +7,8 @@ from console.report_menus import reports_menu
 from console.request_menus import request_admin_menu, requests_menu
 from exceptions import AppError
 from models.employee import Employee, Role
+from console.ai_menus import ai_admin_menu
+from console.claim_menus import claims_menu, finance_menu
 
 
 def login_menu(context: AppContext) -> None:
@@ -40,18 +42,26 @@ def role_menu(employee: Employee, context: AppContext) -> None:
 
 
 def staff_menu(employee: Employee, context: AppContext) -> None:
+    options = [
+        ("Requests and approvals", lambda: requests_menu(employee, context)),
+        ("Reimbursement claims", lambda: claims_menu(employee, context)),
+    ]
+    if employee.role == Role.FINANCE:
+        options.append(("Finance", lambda: finance_menu(employee, context)))
+    logout = len(options) + 1
     while True:
         print(f"\n--- Menu ({employee.name}) ---")
-        print("1. Requests and approvals")
-        print("2. Logout")
+        for number, (label, _) in enumerate(options, 1):
+            print(f"{number}. {label}")
+        print(f"{logout}. Logout")
         choice = ask_int("Choose: ")
 
-        if choice == 1:
-            requests_menu(employee, context)
-        elif choice == 2:
+        if 1 <= choice <= len(options):
+            options[choice - 1][1]()
+        elif choice == logout:
             return
         else:
-            print("Please choose 1 or 2.")
+            print(f"Please choose 1 to {logout}.")
 
 
 def admin_menu(admin: Employee, context: AppContext) -> None:
@@ -66,7 +76,9 @@ def admin_menu(admin: Employee, context: AppContext) -> None:
         print("7. Reports")
         print("8. Requests and approvals")
         print("9. Request administration")
-        print("10. Logout")
+        print("10. AI plans and budgets")
+        print("11. Reimbursement claims")
+        print("12. Logout")
         choice = ask_int("Choose: ")
 
         if choice == 1:
@@ -88,6 +100,10 @@ def admin_menu(admin: Employee, context: AppContext) -> None:
         elif choice == 9:
             request_admin_menu(admin, context)
         elif choice == 10:
+            ai_admin_menu(context)
+        elif choice == 11:
+            claims_menu(admin, context)
+        elif choice == 12:
             return
         else:
-            print("Please choose 1 to 10.")
+            print("Please choose 1 to 12.")

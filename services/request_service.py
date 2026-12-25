@@ -6,11 +6,11 @@ from models.employee import EmployeeStatus
 from models.request import Request, RequestStatus, RequestType
 from repositories.employee_repository import IEmployeeRepository
 from repositories.request_repository import IRequestRepository
+from services.ai_request_validator import AIRequestValidator
 from services.approver_service import ApproverService
 from services.assignment_service import AssignmentService
 
-# AI_TOKEN_INCREASE is added in Module 9.
-SUPPORTED_TYPES = (
+ALWAYS_SUPPORTED = (
     RequestType.ASSET,
     RequestType.LICENSE,
     RequestType.AI_ACCESS,
@@ -24,11 +24,18 @@ class RequestService:
         employees: IEmployeeRepository,
         approvers: ApproverService,
         assignments: AssignmentService,
+        ai_validator: AIRequestValidator | None = None,
     ) -> None:
         self._requests = requests
         self._employees = employees
         self._approvers = approvers
         self._assignments = assignments
+        self._ai_validator = ai_validator
+
+    def _is_supported(self, request_type: RequestType) -> bool:
+        if request_type == RequestType.AI_TOKEN_INCREASE:
+            return self._ai_validator is not None
+        return request_type in ALWAYS_SUPPORTED
 
     def submit_request(
         self,
@@ -39,13 +46,14 @@ class RequestService:
         today: date,
         project_id: str | None = None,
         needed_by: date | None = None,
+        tokens: int | None = None,
     ) -> Request:
         employee = self._employees.get(employee_id.strip())
         if employee is None:
             raise AppError(f"Employee {employee_id.strip()} not found.")
         if employee.status != EmployeeStatus.ACTIVE:
             raise AppError(f"{employee.name} is not active.")
-        if request_type not in SUPPORTED_TYPES:
+        if not self._is_supported(request_type):
             raise AppError(
                 f"{request_type.value} requests are not supported yet.")
 
@@ -65,6 +73,16 @@ class RequestService:
                 employee.employee_id, asset_type
             )
 
+        request_tokens = None
+        if self._ai_validator is not None:
+            if request_type == RequestType.AI_ACCESS:
+                item = self._ai_validator.validate_access(employee, item)
+            elif request_type == RequestType.AI_TOKEN_INCREASE:
+                item = self._ai_validator.validate_increase(
+                    employee, item, tokens
+                )
+                request_tokens = tokens
+
         self._refuse_duplicate(employee.employee_id, request_type, item)
 
         project = (project_id or "").strip().upper() or None
@@ -81,6 +99,7 @@ class RequestService:
             needed_by=needed_by,
             approver_id=approver.employee_id,
             is_replacement=is_replacement,
+            tokens=request_tokens,
         )
         self._requests.add(request)
         return request
