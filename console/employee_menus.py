@@ -1,3 +1,4 @@
+from datetime import date
 from console.common import choose_enum, run_action
 from console.context import AppContext
 from console.input_helpers import ask, ask_date, ask_int
@@ -134,7 +135,11 @@ def _record_return(context: AppContext) -> None:
 
 def _finish(context: AppContext) -> None:
     summary = context.offboarding_service.finish_offboarding(
-        ask("Employee ID: "))
+        ask("Employee ID: "), date.today())
     print(f"Offboarding complete for {summary.employee_name}. Status: EXITED")
     for software in summary.released_licenses:
         print(f"Released license: {software}")
+    for plan_id in summary.revoked_ai_plans:
+        print(f"Revoked AI access: {plan_id}")
+    for request_id in summary.closed_requests:
+        print(f"Closed open request: {request_id}")
