@@ -1,65 +1,15 @@
+from console.asset_menus import assets_menu, assignments_menu
+from console.context import AppContext
+from console.employee_menus import employees_menu, offboarding_menu
 from console.input_helpers import ask, ask_int
+from console.license_menus import alerts_menu, licenses_menu
+from console.report_menus import reports_menu
+from console.request_menus import request_admin_menu, requests_menu
 from exceptions import AppError
 from models.employee import Employee, Role
-from services.auth_service import AuthService
-from services.employee_service import EmployeeService
 
 
-def role_menu(employee: Employee, employee_service: EmployeeService) -> None:
-    if employee.role == Role.ADMIN:
-        admin_menu(employee, employee_service)
-    else:
-        print(
-            f"Welcome, {employee.name}. No actions are available for your role yet.")
-
-
-def admin_menu(admin: Employee, employee_service: EmployeeService) -> None:
-    while True:
-        print(f"\n--- Admin menu ({admin.name}) ---")
-        print("1. Add employee")
-        print("2. List employees")
-        print("3. Logout")
-        choice = ask_int("Choose: ")
-
-        if choice == 1:
-            add_employee_screen(employee_service)
-        elif choice == 2:
-            list_employees_screen(employee_service)
-        elif choice == 3:
-            return
-        else:
-            print("Please choose 1, 2 or 3.")
-
-
-def add_employee_screen(employee_service: EmployeeService) -> None:
-    employee_id = ask("Employee ID: ")
-    name = ask("Name: ")
-    department = ask("Department: ")
-    roles = ", ".join(role.value for role in Role)
-    try:
-        role = Role(ask(f"Role ({roles}): ").upper())
-    except ValueError:
-        print("Unknown role.")
-        return
-    password = ask("Password: ")
-    manager_id = input("Manager ID (leave blank for none): ").strip() or None
-
-    try:
-        employee_service.add_employee(
-            employee_id, name, department, role, password, manager_id)
-    except AppError as error:
-        print(error)
-    else:
-        print("Employee added.")
-
-
-def list_employees_screen(employee_service: EmployeeService) -> None:
-    for employee in employee_service.list_employees():
-        print(f"{employee.employee_id:<8}{employee.name:<15}{employee.department:<12}"
-              f"{employee.role.value:<10}{employee.status.value}")
-
-
-def login_menu(auth_service: AuthService, employee_service: EmployeeService) -> None:
+def login_menu(context: AppContext) -> None:
     while True:
         print("\n=== IT ACCESS AND LICENCE MANAGEMENT ===")
         print("1. Login")
@@ -68,14 +18,76 @@ def login_menu(auth_service: AuthService, employee_service: EmployeeService) -> 
 
         if choice == 1:
             try:
-                employee = auth_service.login(
-                    ask("Employee ID:"), ask("Password: "))
-            except AppError as e:
-                print(f"Error: {e}")
+                employee = context.auth_service.login(
+                    ask("Employee ID: "), ask("Password: ")
+                )
+            except AppError as error:
+                print(error)
                 continue
-            role_menu(employee, employee_service)
+            role_menu(employee, context)
         elif choice == 2:
             print("Goodbye.")
             return
         else:
             print("Please choose 1 or 2.")
+
+
+def role_menu(employee: Employee, context: AppContext) -> None:
+    if employee.role == Role.ADMIN:
+        admin_menu(employee, context)
+    else:
+        staff_menu(employee, context)
+
+
+def staff_menu(employee: Employee, context: AppContext) -> None:
+    while True:
+        print(f"\n--- Menu ({employee.name}) ---")
+        print("1. Requests and approvals")
+        print("2. Logout")
+        choice = ask_int("Choose: ")
+
+        if choice == 1:
+            requests_menu(employee, context)
+        elif choice == 2:
+            return
+        else:
+            print("Please choose 1 or 2.")
+
+
+def admin_menu(admin: Employee, context: AppContext) -> None:
+    while True:
+        print(f"\n--- Admin menu ({admin.name}) ---")
+        print("1. Employees")
+        print("2. Asset management")
+        print("3. Assignments")
+        print("4. License management")
+        print("5. Alerts")
+        print("6. Offboarding")
+        print("7. Reports")
+        print("8. Requests and approvals")
+        print("9. Request administration")
+        print("10. Logout")
+        choice = ask_int("Choose: ")
+
+        if choice == 1:
+            employees_menu(context)
+        elif choice == 2:
+            assets_menu(context)
+        elif choice == 3:
+            assignments_menu(context)
+        elif choice == 4:
+            licenses_menu(context)
+        elif choice == 5:
+            alerts_menu(context)
+        elif choice == 6:
+            offboarding_menu(context)
+        elif choice == 7:
+            reports_menu(context)
+        elif choice == 8:
+            requests_menu(admin, context)
+        elif choice == 9:
+            request_admin_menu(admin, context)
+        elif choice == 10:
+            return
+        else:
+            print("Please choose 1 to 10.")
