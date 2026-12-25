@@ -22,3 +22,12 @@ IDLE_SEAT_DAYS = 30
 # the other users in the same department, and at least this many others have usage
 HEAVY_USER_FACTOR = 3
 HEAVY_USER_MIN_OTHERS = 2
+
+# Monthly reimbursement limit per employee and category (edit as policy changes)
+CLAIM_CATEGORY_MONTHLY_LIMITS = {
+    "SOFTWARE": 5000,
+    "HARDWARE": 50000,
+    "AI_SUBSCRIPTION": 1500,
+    "PERIPHERALS": 5000,
+    "OTHERS": 2000,
+}
