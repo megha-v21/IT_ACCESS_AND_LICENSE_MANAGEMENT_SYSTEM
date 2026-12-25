@@ -7,6 +7,7 @@ from console.report_menus import reports_menu
 from console.request_menus import request_admin_menu, requests_menu
 from exceptions import AppError
 from models.employee import Employee, Role
+from console.ai_menus import ai_admin_menu
 
 
 def login_menu(context: AppContext) -> None:
@@ -66,7 +67,8 @@ def admin_menu(admin: Employee, context: AppContext) -> None:
         print("7. Reports")
         print("8. Requests and approvals")
         print("9. Request administration")
-        print("10. Logout")
+        print("10. AI plans and budgets")
+        print("11. Logout")
         choice = ask_int("Choose: ")
 
         if choice == 1:
@@ -88,6 +90,8 @@ def admin_menu(admin: Employee, context: AppContext) -> None:
         elif choice == 9:
             request_admin_menu(admin, context)
         elif choice == 10:
+            ai_admin_menu(context)
+        elif choice == 11:
             return
         else:
-            print("Please choose 1 to 10.")
+            print("Please choose 1 to 11.")

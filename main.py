@@ -4,6 +4,9 @@ import config
 from console.context import AppContext
 from console.menus import login_menu
 from models.employee import Role
+from repositories.json_ai_plan_repository import JsonAIPlanRepository
+from repositories.json_ai_seat_repository import JsonAISeatRepository
+from repositories.json_allocation_repository import JsonAllocationRepository
 from repositories.json_asset_repository import JsonAssetRepository
 from repositories.json_assignment_repository import JsonAssignmentRepository
 from repositories.json_delegation_repository import JsonDelegationRepository
@@ -11,11 +14,17 @@ from repositories.json_employee_repository import JsonEmployeeRepository
 from repositories.json_license_repository import JsonLicenseRepository
 from repositories.json_project_repository import JsonProjectRepository
 from repositories.json_request_repository import JsonRequestRepository
+from repositories.json_top_up_repository import JsonTopUpRepository
+from repositories.json_usage_repository import JsonUsageRepository
+from services.ai_plan_service import AIPlanService
+from services.ai_request_validator import AIRequestValidator
+from services.ai_seat_service import AISeatService
 from services.alert_service import AlertService
 from services.approver_service import ApproverService
 from services.asset_service import AssetService
 from services.assignment_service import AssignmentService
 from services.auth_service import AuthService
+from services.budget_status_service import BudgetStatusService
 from services.delegation_service import DelegationService
 from services.employee_service import EmployeeService
 from services.fulfilment_service import FulfilmentService
@@ -34,6 +43,10 @@ from services.request_maintenance_service import RequestMaintenanceService
 from services.request_service import RequestService
 from services.seat_allocator import SeatAllocator
 from services.seat_policy import WarnOnlySeatPolicy
+from services.token_budget_service import TokenBudgetService
+from services.token_usage_service import TokenUsageService
+from services.top_up_service import TopUpService
+from services.usage_import import UsageImportService
 
 
 def seed_admin(employee_service: EmployeeService) -> None:
@@ -71,6 +84,36 @@ def build_context(data_dir: Path) -> AppContext:
         employee_repository, project_repository, delegation_repository
     )
 
+    # --- AI plans, budgets and usage (Module 9) ---
+    ai_plan_service = AIPlanService(
+        JsonAIPlanRepository(data_dir / "ai_plans.json"))
+    allocation_repository = JsonAllocationRepository(
+        data_dir / "allocations.json")
+    ai_seat_repository = JsonAISeatRepository(data_dir / "ai_seats.json")
+    usage_repository = JsonUsageRepository(data_dir / "usage.json")
+    top_up_repository = JsonTopUpRepository(data_dir / "top_ups.json")
+
+    token_budget_service = TokenBudgetService(
+        ai_plan_service, allocation_repository, employee_repository
+    )
+    ai_seat_service = AISeatService(
+        ai_plan_service, ai_seat_repository, employee_repository
+    )
+    token_usage_service = TokenUsageService(
+        ai_plan_service, allocation_repository, usage_repository,
+        top_up_repository, employee_repository, notifier,
+    )
+    budget_status_service = BudgetStatusService(
+        ai_plan_service, usage_repository, ai_seat_repository,
+        employee_repository, notifier,
+    )
+    top_up_service = TopUpService(
+        ai_plan_service, token_budget_service, top_up_repository
+    )
+    ai_validator = AIRequestValidator(
+        ai_plan_service, ai_seat_repository, allocation_repository
+    )
+
     return AppContext(
         auth_service=AuthService(employee_repository),
         employee_service=employee_service,
@@ -88,17 +131,20 @@ def build_context(data_dir: Path) -> AppContext:
             assignment_service,
             license_service,
             seat_allocator,
+            ai_seats=ai_seat_service,
+            requests=request_repository,
         ),
         report_service=ReportService(
             asset_service, license_service, assignment_service, employee_repository
         ),
         request_service=RequestService(
             request_repository, employee_repository, approver_service,
-            assignment_service,
+            assignment_service, ai_validator,
         ),
         fulfilment_service=FulfilmentService(
             request_repository, employee_repository, assignment_service,
             asset_service, license_service, seat_allocator,
+            ai_seats=ai_seat_service, top_ups=top_up_service,
         ),
         request_alert_publisher=RequestAlertPublisher(
             RequestMaintenanceService(
@@ -111,6 +157,13 @@ def build_context(data_dir: Path) -> AppContext:
         delegation_service=DelegationService(
             delegation_repository, employee_repository
         ),
+        ai_plan_service=ai_plan_service,
+        token_budget_service=token_budget_service,
+        ai_seat_service=ai_seat_service,
+        token_usage_service=token_usage_service,
+        budget_status_service=budget_status_service,
+        top_up_service=top_up_service,
+        usage_import_service=UsageImportService(token_usage_service),
     )
 
 
