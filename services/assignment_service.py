@@ -1,7 +1,7 @@
 from datetime import date
 
 from exceptions import AppError
-from models.assets import Asset, AssetStatus, AssetType
+from models.asset import Asset, AssetStatus, AssetType
 from models.assignment import Assignment, ReturnCondition
 from models.employee import EmployeeStatus
 from repositories.assignment_repository import IAssignmentRepository
@@ -79,6 +79,12 @@ class AssignmentService:
 
     def active_assignments(self) -> list[Assignment]:
         return [a for a in self._repository.list_all() if a.is_active]
+
+    def active_for_employee(self, employee_id: str) -> list[Assignment]:
+        return [a for a in self.active_assignments() if a.employee_id == employee_id]
+
+    def all_assignments(self) -> list[Assignment]:
+        return self._repository.list_all()
 
     def get_history(self, serial_number: str) -> list[Assignment]:
         asset = self._assets.get_asset(serial_number)

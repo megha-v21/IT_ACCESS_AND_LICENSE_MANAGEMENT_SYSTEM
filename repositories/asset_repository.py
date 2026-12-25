@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from models.assets import Asset
+from models.asset import Asset
 
 
 class IAssetRepository(ABC):

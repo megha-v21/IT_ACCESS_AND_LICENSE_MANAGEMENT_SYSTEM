@@ -1,7 +1,7 @@
 from services.notification_service import INotificationService
 from services.license_service import LicenseService
 from services.asset_service import AssetService
-from models.assets import AssetStatus
+from models.asset import AssetStatus
 from models.alert import Alert, AlertType
 import config
 from datetime import date

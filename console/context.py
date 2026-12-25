@@ -5,7 +5,10 @@ from services.asset_service import AssetService
 from services.assignment_service import AssignmentService
 from services.auth_service import AuthService
 from services.employee_service import EmployeeService
+from services.holdings_service import HoldingsService
 from services.license_service import LicenseService
+from services.offboarding_service import OffboardingService
+from services.report_service import ReportService
 from services.seat_allocator import SeatAllocator
 
 
@@ -18,3 +21,6 @@ class AppContext:
     license_service: LicenseService
     seat_allocator: SeatAllocator
     alert_service: AlertService
+    holdings_service: HoldingsService
+    offboarding_service: OffboardingService
+    report_service: ReportService

@@ -1,7 +1,7 @@
 from datetime import date
 
 from exceptions import AppError
-from models.assets import Asset, AssetStatus, AssetType
+from models.asset import Asset, AssetStatus, AssetType
 from repositories.asset_repository import IAssetRepository
 
 ALLOWED_TRANSITIONS: dict[AssetStatus, set[AssetStatus]] = {

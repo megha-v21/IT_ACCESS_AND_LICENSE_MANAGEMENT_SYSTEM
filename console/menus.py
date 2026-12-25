@@ -1,7 +1,9 @@
 from console.asset_menus import assets_menu, assignments_menu
-from console.license_menus import alerts_menu, licenses_menu
 from console.context import AppContext
+from console.employee_menus import employees_menu, offboarding_menu
 from console.input_helpers import ask, ask_int
+from console.license_menus import alerts_menu, licenses_menu
+from console.report_menus import reports_menu
 from exceptions import AppError
 from models.employee import Employee, Role
 
@@ -40,59 +42,31 @@ def role_menu(employee: Employee, context: AppContext) -> None:
 def admin_menu(admin: Employee, context: AppContext) -> None:
     while True:
         print(f"\n--- Admin menu ({admin.name}) ---")
-        print("1. Add employee")
-        print("2. List employees")
-        print("3. Asset management")
-        print("4. Assignments")
-        print("5. License management")
-        print("6. Alerts")
-        print("7. Logout")
+        print("1. Employees")
+        print("2. Asset management")
+        print("3. Assignments")
+        print("4. License management")
+        print("5. Alerts")
+        print("6. Offboarding")
+        print("7. Reports")
+        print("8. Logout")
         choice = ask_int("Choose: ")
 
         if choice == 1:
-            add_employee_screen(context)
+            employees_menu(context)
         elif choice == 2:
-            list_employees_screen(context)
-        elif choice == 3:
             assets_menu(context)
-        elif choice == 4:
+        elif choice == 3:
             assignments_menu(context)
-        elif choice == 5:
+        elif choice == 4:
             licenses_menu(context)
-        elif choice == 6:
+        elif choice == 5:
             alerts_menu(context)
+        elif choice == 6:
+            offboarding_menu(context)
         elif choice == 7:
+            reports_menu(context)
+        elif choice == 8:
             return
         else:
-            print("Please choose 1 to 7.")
-
-
-def add_employee_screen(context: AppContext) -> None:
-    employee_id = ask("Employee ID: ")
-    name = ask("Name: ")
-    department = ask("Department: ")
-    roles = ", ".join(role.value for role in Role)
-    try:
-        role = Role(ask(f"Role ({roles}): ").upper())
-    except ValueError:
-        print("Unknown role.")
-        return
-    password = ask("Password: ")
-    manager_id = input("Manager ID (leave blank for none): ").strip() or None
-
-    try:
-        context.employee_service.add_employee(
-            employee_id, name, department, role, password, manager_id
-        )
-    except AppError as error:
-        print(error)
-    else:
-        print("Employee registered successfully.")
-
-
-def list_employees_screen(context: AppContext) -> None:
-    for employee in context.employee_service.list_employees():
-        print(
-            f"{employee.employee_id:<8}{employee.name:<15}{employee.department:<12}"
-            f"{employee.role.value:<10}{employee.status.value}"
-        )
+            print("Please choose 1 to 8.")

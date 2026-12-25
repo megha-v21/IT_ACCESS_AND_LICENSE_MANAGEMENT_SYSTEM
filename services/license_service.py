@@ -52,3 +52,6 @@ class LicenseService:
         lic.expiry_date = new_expiry
         self._repository.update(lic)
         return lic
+
+    def licenses_held_by(self, employee_id: str) -> list[License]:
+        return [lic for lic in self._repository.list_all() if employee_id in lic.holders]
