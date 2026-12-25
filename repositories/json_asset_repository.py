@@ -1,0 +1,48 @@
+from datetime import date
+from pathlib import Path
+
+from models.asset import Asset, AssetStatus, AssetType
+from repositories.asset_repository import InMemoryAssetRepository
+from repositories.json_store import JsonFileStore
+
+
+def asset_to_dict(asset: Asset) -> dict:
+    return {
+        "serial_number": asset.serial_number,
+        "asset_type": asset.asset_type.value,
+        "brand_model": asset.brand_model,
+        "purchase_date": asset.purchase_date.isoformat(),
+        "warranty_end": asset.warranty_end.isoformat(),
+        "status": asset.status.value,
+    }
+
+
+def asset_from_dict(data: dict) -> Asset:
+    return Asset(
+        serial_number=data["serial_number"],
+        asset_type=AssetType(data["asset_type"]),
+        brand_model=data["brand_model"],
+        purchase_date=date.fromisoformat(data["purchase_date"]),
+        warranty_end=date.fromisoformat(data["warranty_end"]),
+        status=AssetStatus(data["status"]),
+    )
+
+
+class JsonAssetRepository(InMemoryAssetRepository):
+    def __init__(self, path: Path) -> None:
+        super().__init__()
+        self._store = JsonFileStore(path)
+        for record in self._store.load():
+            asset = asset_from_dict(record)
+            self._assets[asset.serial_number] = asset
+
+    def add(self, asset: Asset) -> None:
+        super().add(asset)
+        self._save()
+
+    def update(self, asset: Asset) -> None:
+        super().update(asset)
+        self._save()
+
+    def _save(self) -> None:
+        self._store.save([asset_to_dict(a) for a in self._assets.values()])

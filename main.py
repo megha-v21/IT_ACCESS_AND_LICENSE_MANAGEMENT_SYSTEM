@@ -1,10 +1,12 @@
+from pathlib import Path
+import config
 from console.context import AppContext
 from console.menus import login_menu
 from models.employee import Role
-from repositories.asset_repository import InMemoryAssetRepository
-from repositories.assignment_repository import InMemoryAssignmentRepository
-from repositories.employee_repository import InMemoryEmployeeRepository
-from repositories.license_repository import InMemoryLicenseRepository
+from repositories.json_asset_repository import JsonAssetRepository
+from repositories.json_assignment_repository import JsonAssignmentRepository
+from repositories.json_employee_repository import JsonEmployeeRepository
+from repositories.json_license_repository import JsonLicenseRepository
 from services.alert_service import AlertService
 from services.asset_service import AssetService
 from services.assignment_service import AssignmentService
@@ -30,13 +32,17 @@ def seed_admin(employee_service: EmployeeService) -> None:
 
 
 def main() -> None:
-    employee_repository = InMemoryEmployeeRepository()
+    data_dir = Path(config.DATA_DIR)
+    employee_repository = JsonEmployeeRepository(data_dir / "employees.json")
     employee_service = EmployeeService(employee_repository)
-    asset_service = AssetService(InMemoryAssetRepository())
+    asset_service = AssetService(JsonAssetRepository(data_dir / "assets.json"))
     assignment_service = AssignmentService(
-        InMemoryAssignmentRepository(), asset_service, employee_repository
+        JsonAssignmentRepository(data_dir / "assignments.json"),
+        asset_service,
+        employee_repository,
     )
-    license_service = LicenseService(InMemoryLicenseRepository())
+    license_service = LicenseService(
+        JsonLicenseRepository(data_dir / "licenses.json"))
     notifier = MultiChannelNotificationService(
         [ConsoleNotificationService(), FileNotificationService()]
     )
