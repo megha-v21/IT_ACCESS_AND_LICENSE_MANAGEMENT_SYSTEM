@@ -4,10 +4,20 @@ from models.employee import Role
 from repositories.asset_repository import InMemoryAssetRepository
 from repositories.assignment_repository import InMemoryAssignmentRepository
 from repositories.employee_repository import InMemoryEmployeeRepository
+from repositories.license_repository import InMemoryLicenseRepository
+from services.alert_service import AlertService
 from services.asset_service import AssetService
-from services.assignemnt_service import AssignmentService
+from services.assignment_service import AssignmentService
 from services.auth_service import AuthService
 from services.employee_service import EmployeeService
+from services.license_service import LicenseService
+from services.notification_service import (
+    ConsoleNotificationService,
+    FileNotificationService,
+    MultiChannelNotificationService,
+)
+from services.seat_allocator import SeatAllocator
+from services.seat_policy import WarnOnlySeatPolicy
 
 
 def seed_admin(employee_service: EmployeeService) -> None:
@@ -20,6 +30,10 @@ def main() -> None:
     employee_repository = InMemoryEmployeeRepository()
     employee_service = EmployeeService(employee_repository)
     asset_service = AssetService(InMemoryAssetRepository())
+    license_service = LicenseService(InMemoryLicenseRepository())
+    notifier = MultiChannelNotificationService(
+        [ConsoleNotificationService(), FileNotificationService()]
+    )
     context = AppContext(
         auth_service=AuthService(employee_repository),
         employee_service=employee_service,
@@ -27,6 +41,11 @@ def main() -> None:
         assignment_service=AssignmentService(
             InMemoryAssignmentRepository(), asset_service, employee_repository
         ),
+        license_service=license_service,
+        seat_allocator=SeatAllocator(
+            license_service, employee_repository, WarnOnlySeatPolicy(), notifier
+        ),
+        alert_service=AlertService(asset_service, license_service, notifier),
     )
     seed_admin(employee_service)
     login_menu(context)

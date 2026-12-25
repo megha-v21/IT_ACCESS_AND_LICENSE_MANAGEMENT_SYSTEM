@@ -1,9 +1,12 @@
 from dataclasses import dataclass
 
+from services.alert_service import AlertService
 from services.asset_service import AssetService
-from services.assignemnt_service import AssignmentService
+from services.assignment_service import AssignmentService
 from services.auth_service import AuthService
 from services.employee_service import EmployeeService
+from services.license_service import LicenseService
+from services.seat_allocator import SeatAllocator
 
 
 @dataclass
@@ -12,3 +15,6 @@ class AppContext:
     employee_service: EmployeeService
     asset_service: AssetService
     assignment_service: AssignmentService
+    license_service: LicenseService
+    seat_allocator: SeatAllocator
+    alert_service: AlertService

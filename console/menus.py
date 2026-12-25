@@ -1,4 +1,5 @@
 from console.asset_menus import assets_menu, assignments_menu
+from console.license_menus import alerts_menu, licenses_menu
 from console.context import AppContext
 from console.input_helpers import ask, ask_int
 from exceptions import AppError
@@ -32,7 +33,8 @@ def role_menu(employee: Employee, context: AppContext) -> None:
     if employee.role == Role.ADMIN:
         admin_menu(employee, context)
     else:
-        print(f"Welcome, {employee.name}. No actions are available for your role yet.")
+        print(
+            f"Welcome, {employee.name}. No actions are available for your role yet.")
 
 
 def admin_menu(admin: Employee, context: AppContext) -> None:
@@ -42,7 +44,9 @@ def admin_menu(admin: Employee, context: AppContext) -> None:
         print("2. List employees")
         print("3. Asset management")
         print("4. Assignments")
-        print("5. Logout")
+        print("5. License management")
+        print("6. Alerts")
+        print("7. Logout")
         choice = ask_int("Choose: ")
 
         if choice == 1:
@@ -54,9 +58,13 @@ def admin_menu(admin: Employee, context: AppContext) -> None:
         elif choice == 4:
             assignments_menu(context)
         elif choice == 5:
+            licenses_menu(context)
+        elif choice == 6:
+            alerts_menu(context)
+        elif choice == 7:
             return
         else:
-            print("Please choose 1 to 5.")
+            print("Please choose 1 to 7.")
 
 
 def add_employee_screen(context: AppContext) -> None:
