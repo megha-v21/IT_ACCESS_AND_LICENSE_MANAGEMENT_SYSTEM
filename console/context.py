@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from services.ai_plan_service import AIPlanService
+from services.reimbursement_service import ReimbursementService
 from services.ai_seat_service import AISeatService
 from services.alert_service import AlertService
 from services.asset_service import AssetService
@@ -62,3 +63,4 @@ class AppContext:
     budget_status_service: BudgetStatusService
     top_up_service: TopUpService
     usage_import_service: UsageImportService
+    reimbursement_service: ReimbursementService

@@ -47,6 +47,9 @@ from services.token_budget_service import TokenBudgetService
 from services.token_usage_service import TokenUsageService
 from services.top_up_service import TopUpService
 from services.usage_import import UsageImportService
+from repositories.json_claim_repository import JsonClaimRepository
+from services.payout_service import SimulatedPayoutService
+from services.reimbursement_service import ReimbursementService
 
 
 def seed_admin(employee_service: EmployeeService) -> None:
@@ -114,6 +117,14 @@ def build_context(data_dir: Path) -> AppContext:
         ai_plan_service, ai_seat_repository, allocation_repository
     )
 
+    reimbursement_service = ReimbursementService(
+        JsonClaimRepository(data_dir / "claims.json"),
+        employee_repository,
+        approver_service,
+        payouts=SimulatedPayoutService(),
+        assets=asset_service,
+    )
+
     return AppContext(
         auth_service=AuthService(employee_repository),
         employee_service=employee_service,
@@ -164,6 +175,7 @@ def build_context(data_dir: Path) -> AppContext:
         budget_status_service=budget_status_service,
         top_up_service=top_up_service,
         usage_import_service=UsageImportService(token_usage_service),
+        reimbursement_service=reimbursement_service,
     )
 
 
