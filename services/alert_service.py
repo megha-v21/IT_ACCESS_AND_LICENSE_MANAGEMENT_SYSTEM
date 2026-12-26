@@ -74,3 +74,17 @@ class AlertService:
             for lic in self._licenses.list_licenses()
             if lic.seats_used > lic.total_seats
         ]
+
+    def active_alerts(self, today: date) -> list[Alert]:
+        """Everything that needs attention now, without sending notifications."""
+        return (
+            self.warranty_alerts(today)
+            + self.license_alerts(today)
+            + self.over_allocation_alerts()
+        )
+
+    def run_checks(self, today: date) -> list[Alert]:
+        alerts = self.active_alerts(today)
+        for alert in alerts:
+            self._notifier.send(alert)
+        return alerts
