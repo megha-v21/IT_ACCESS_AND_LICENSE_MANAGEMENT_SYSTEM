@@ -31,3 +31,18 @@ CLAIM_CATEGORY_MONTHLY_LIMITS = {
     "PERIPHERALS": 5000,
     "OTHERS": 2000,
 }
+
+# Insights
+# License.cost covers this many months. Use 1 if cost is monthly.
+INSIGHT_LICENSE_COST_MONTHS = 12
+INSIGHT_UNDERUSED_PERCENT = 50  # a license below this utilization is underused
+INSIGHT_ASSET_MAX_AGE_YEARS = 4
+INSIGHT_ASSET_MAX_REPAIRS = 2  # replace when repaired more often than this
+INSIGHT_WARRANTY_DAYS = 15
+INSIGHT_LICENSE_EXPIRY_DAYS = 30
+INSIGHT_OVERLAP_GROUPS = {
+    "Team chat and video": ("slack", "teams", "zoom", "webex"),
+    "Project tracking": ("jira", "asana", "trello", "monday"),
+    "Design": ("figma", "sketch", "adobe xd"),
+    "Cloud storage": ("dropbox", "onedrive", "google drive"),
+}

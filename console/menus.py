@@ -2,6 +2,7 @@ from console.asset_menus import assets_menu, assignments_menu
 from console.context import AppContext
 from console.employee_menus import employees_menu, offboarding_menu
 from console.input_helpers import ask, ask_int
+from console.insight_menus import insights_menu
 from console.license_menus import alerts_menu, licenses_menu
 from console.report_menus import reports_menu
 from console.request_menus import request_admin_menu, requests_menu
@@ -78,7 +79,8 @@ def admin_menu(admin: Employee, context: AppContext) -> None:
         print("9. Request administration")
         print("10. AI plans and budgets")
         print("11. Reimbursement claims")
-        print("12. Logout")
+        print("12. Insights and recommendations")
+        print("13. Logout")
         choice = ask_int("Choose: ")
 
         if choice == 1:
@@ -104,6 +106,8 @@ def admin_menu(admin: Employee, context: AppContext) -> None:
         elif choice == 11:
             claims_menu(admin, context)
         elif choice == 12:
+            insights_menu(context)
+        elif choice == 13:
             return
         else:
-            print("Please choose 1 to 12.")
+            print("Please choose 1 to 13.")
