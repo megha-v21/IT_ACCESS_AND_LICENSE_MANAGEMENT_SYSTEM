@@ -15,6 +15,8 @@ def asset_to_dict(asset: Asset) -> dict:
         "warranty_end": asset.warranty_end.isoformat(),
         "repair_count": asset.repair_count,
         "status": asset.status.value,
+        "repair_started_on": (
+            asset.repair_started_on.isoformat() if asset.repair_started_on else None),
     }
 
 
@@ -27,6 +29,9 @@ def asset_from_dict(data: dict) -> Asset:
         warranty_end=date.fromisoformat(data["warranty_end"]),
         repair_count=data.get("repair_count", 0),
         status=AssetStatus(data["status"]),
+        repair_started_on=(
+            date.fromisoformat(data["repair_started_on"])
+            if data.get("repair_started_on") else None),
     )
 
 

@@ -52,3 +52,5 @@ INSIGHT_BOTTLENECK_PENDING = 3  # approvals waiting before it counts as a bottle
 INSIGHT_SLOW_DECISION_DAYS = 3  # average days to decide before it counts as slow
 INSIGHT_REPEAT_VENDOR_CLAIMS = 3
 INSIGHT_REPEAT_VENDOR_DAYS = 90
+
+REPAIR_OVERDUE_DAYS = 14

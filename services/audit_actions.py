@@ -9,7 +9,28 @@ ASSIGNMENT_ACTIONS = {
     "return_asset": "Asset returned",
     "replace_asset": ("Asset replaced", 2),
 }
-EMPLOYEE_ACTIONS = {"add_employee": "Employee added"}
+EMPLOYEE_ACTIONS = {
+    "add_employee": "Employee added",
+    "update_employee": "Employee updated",
+    "set_reporting_line": "Reporting line changed",
+}
+OFFBOARDING_ACTIONS = {
+    "start_offboarding": "Offboarding started",
+    "record_return": "Offboarding return recorded",
+    "finish_offboarding": "Offboarding finished",
+}
+LICENSE_ACTIONS = {
+    "add_license": "License added",
+    "renew_license": ("License renewed", 2),
+}
+FULFILMENT_ACTIONS = {
+    "fulfil_asset_request": "Asset request fulfilled",
+    "fulfil_license_request": "License request fulfilled",
+    "fulfil_ai_access_request": "AI access request fulfilled",
+    "fulfil_token_increase_request": "AI token increase fulfilled",
+}
+DELEGATION_ACTIONS = {"set_delegate": ("Delegate set", 2)}
+PROJECT_ACTIONS = {"add_project": "Project added"}
 REQUEST_ACTIONS = {
     "submit_request": "Request submitted",
     "approve_request": "Request approved",

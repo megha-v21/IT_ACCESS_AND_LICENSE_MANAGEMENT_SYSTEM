@@ -29,6 +29,7 @@ from services.audit_log import FileAuditLog
 from services.audited import Audited
 from services.auth_service import AuthService
 from services.budget_status_service import BudgetStatusService
+from services.claim_notifier import ClaimNotifier
 from services.dashboard_service import DashboardService
 from services.delegation_service import DelegationService
 from services.employee_service import EmployeeService
@@ -127,16 +128,24 @@ def build_context(data_dir: Path) -> AppContext:
 
     # --- Reimbursements (Module 10) ---
     claim_repository = JsonClaimRepository(data_dir / "claims.json")
-    reimbursement_service = ReimbursementService(
-        claim_repository,
-        employee_repository,
-        approver_service,
-        payouts=SimulatedPayoutService(),
-        assets=asset_service,
+    reimbursement_service = ClaimNotifier(
+        ReimbursementService(
+            claim_repository,
+            employee_repository,
+            approver_service,
+            payouts=SimulatedPayoutService(),
+            assets=asset_service,
+        ),
+        notifier,
     )
 
-    # --- Services that were built inline before and now need names ---
-    alert_service = AlertService(asset_service, license_service, notifier)
+    # --- Services that need names so they can be audited ---
+    alert_service = AlertService(
+        asset_service, license_service, notifier,
+        assignments=assignment_service,
+        employees=employee_repository,
+        claims=claim_repository,
+    )
     request_service = RequestService(
         request_repository, employee_repository, approver_service,
         assignment_service, ai_validator,
@@ -176,6 +185,8 @@ def build_context(data_dir: Path) -> AppContext:
         assignment_service, audit_log, actions.ASSIGNMENT_ACTIONS)
     employee_service = Audited(
         employee_service, audit_log, actions.EMPLOYEE_ACTIONS)
+    license_service = Audited(
+        license_service, audit_log, actions.LICENSE_ACTIONS)
     request_service = Audited(
         request_service, audit_log, actions.REQUEST_ACTIONS)
     reimbursement_service = Audited(
@@ -212,10 +223,14 @@ def build_context(data_dir: Path) -> AppContext:
             asset_service, license_service, assignment_service, employee_repository
         ),
         request_service=request_service,
-        fulfilment_service=FulfilmentService(
-            request_repository, employee_repository, assignment_service,
-            asset_service, license_service, seat_allocator,
-            ai_seats=ai_seat_service, top_ups=top_up_service,
+        fulfilment_service=Audited(
+            FulfilmentService(
+                request_repository, employee_repository, assignment_service,
+                asset_service, license_service, seat_allocator,
+                ai_seats=ai_seat_service, top_ups=top_up_service,
+            ),
+            audit_log,
+            actions.FULFILMENT_ACTIONS,
         ),
         request_alert_publisher=RequestAlertPublisher(
             RequestMaintenanceService(
@@ -223,10 +238,15 @@ def build_context(data_dir: Path) -> AppContext:
             ),
             notifier,
         ),
-        project_service=ProjectService(
-            project_repository, employee_repository),
-        delegation_service=DelegationService(
-            delegation_repository, employee_repository
+        project_service=Audited(
+            ProjectService(project_repository, employee_repository),
+            audit_log,
+            actions.PROJECT_ACTIONS,
+        ),
+        delegation_service=Audited(
+            DelegationService(delegation_repository, employee_repository),
+            audit_log,
+            actions.DELEGATION_ACTIONS,
         ),
         ai_plan_service=ai_plan_service,
         token_budget_service=token_budget_service,

@@ -28,3 +28,4 @@ class Asset:
     warranty_end: date
     status: AssetStatus = AssetStatus.AVAILABLE
     repair_count: int = 0
+    repair_started_on: date | None = None
