@@ -13,6 +13,7 @@ def asset_to_dict(asset: Asset) -> dict:
         "brand_model": asset.brand_model,
         "purchase_date": asset.purchase_date.isoformat(),
         "warranty_end": asset.warranty_end.isoformat(),
+        "repair_count": asset.repair_count,
         "status": asset.status.value,
     }
 
@@ -24,6 +25,7 @@ def asset_from_dict(data: dict) -> Asset:
         brand_model=data["brand_model"],
         purchase_date=date.fromisoformat(data["purchase_date"]),
         warranty_end=date.fromisoformat(data["warranty_end"]),
+        repair_count=data.get("repair_count", 0),
         status=AssetStatus(data["status"]),
     )
 

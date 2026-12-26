@@ -48,8 +48,12 @@ from services.token_usage_service import TokenUsageService
 from services.top_up_service import TopUpService
 from services.usage_import import UsageImportService
 from repositories.json_claim_repository import JsonClaimRepository
+from services.insight_service import InsightService
+from services.rule_based_insights import RuleBasedInsightProvider
 from services.payout_service import SimulatedPayoutService
 from services.reimbursement_service import ReimbursementService
+from services.insight_service import InsightService
+from services.rule_based_insights import RuleBasedInsightProvider
 
 
 def seed_admin(employee_service: EmployeeService) -> None:
@@ -116,20 +120,33 @@ def build_context(data_dir: Path) -> AppContext:
     ai_validator = AIRequestValidator(
         ai_plan_service, ai_seat_repository, allocation_repository
     )
-
+    claim_repository = JsonClaimRepository(data_dir / "claims.json")
     reimbursement_service = ReimbursementService(
-        JsonClaimRepository(data_dir / "claims.json"),
+        claim_repository,
         employee_repository,
         approver_service,
         payouts=SimulatedPayoutService(),
         assets=asset_service,
     )
 
+    insight_service = InsightService(
+        RuleBasedInsightProvider(),
+        asset_service,
+        license_service,
+        assignment_service,
+        employee_repository,
+        plans=ai_plan_service,
+        usages=usage_repository,
+        seats=ai_seat_repository,
+        requests=request_repository,
+        claims=claim_repository,
+    )
     return AppContext(
         auth_service=AuthService(employee_repository),
         employee_service=employee_service,
         asset_service=asset_service,
         assignment_service=assignment_service,
+        insight_service=insight_service,
         license_service=license_service,
         seat_allocator=seat_allocator,
         alert_service=AlertService(asset_service, license_service, notifier),

@@ -60,6 +60,8 @@ class AssetService:
                 f"Cannot move asset {asset.serial_number} from "
                 f"{old_status.value} to {new_status.value}"
             )
+        if new_status == AssetStatus.IN_REPAIR:
+            asset.repair_count += 1
         asset.status = new_status
         self._repository.update(asset)
         return asset
