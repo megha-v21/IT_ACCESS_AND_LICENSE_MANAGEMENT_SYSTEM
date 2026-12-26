@@ -15,6 +15,7 @@ class Assignment:
     assigned_date: date
     returned_date: date | None = None
     return_condition: ReturnCondition | None = None
+    due_back_on: date | None = None
 
     @property
     def is_active(self) -> bool:

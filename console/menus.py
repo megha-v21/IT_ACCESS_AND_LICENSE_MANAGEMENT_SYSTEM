@@ -1,5 +1,6 @@
 from console.asset_menus import assets_menu, assignments_menu
 from console.context import AppContext
+from console.dashboard_menus import dashboard_menu, show_dashboard
 from console.employee_menus import employees_menu, offboarding_menu
 from console.input_helpers import ask, ask_int
 from console.insight_menus import insights_menu
@@ -65,6 +66,18 @@ def staff_menu(employee: Employee, context: AppContext) -> None:
             print(f"Please choose 1 to {logout}.")
 
 
+def _admin_menu_loop(admin: Employee, context: AppContext) -> None:
+    with context.audit_log.acting_as(admin.employee_id):
+        # the spec sends the admin to the dashboard after login
+        show_dashboard(context)
+        _admin_menu_loop(admin, context)
+
+
+def _staff_menu_loop(employee: Employee, context: AppContext) -> None:
+    with context.audit_log.acting_as(employee.employee_id):
+        _staff_menu_loop(employee, context)
+
+
 def admin_menu(admin: Employee, context: AppContext) -> None:
     while True:
         print(f"\n--- Admin menu ({admin.name}) ---")
@@ -80,7 +93,8 @@ def admin_menu(admin: Employee, context: AppContext) -> None:
         print("10. AI plans and budgets")
         print("11. Reimbursement claims")
         print("12. Insights and recommendations")
-        print("13. Logout")
+        print("13. Dashboard and audit log")
+        print("14. Logout")
         choice = ask_int("Choose: ")
 
         if choice == 1:
@@ -108,6 +122,8 @@ def admin_menu(admin: Employee, context: AppContext) -> None:
         elif choice == 12:
             insights_menu(context)
         elif choice == 13:
+            dashboard_menu(context)
+        elif choice == 14:
             return
         else:
-            print("Please choose 1 to 13.")
+            print("Please choose 1 to 14.")

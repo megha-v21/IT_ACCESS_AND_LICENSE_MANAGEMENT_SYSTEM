@@ -21,7 +21,11 @@ class AssignmentService:
         self._employees = employee_repository
 
     def assign_asset(
-        self, serial_number: str, employee_id: str, assigned_date: date
+        self,
+        serial_number: str,
+        employee_id: str,
+        assigned_date: date,
+        due_back_on: date | None = None,
     ) -> Assignment:
         asset = self._assets.get_asset(serial_number)
         employee = self._employees.get(employee_id.strip())
@@ -34,6 +38,9 @@ class AssignmentService:
                 f"Asset {asset.serial_number} is not available "
                 f"(status: {asset.status.value})."
             )
+        if due_back_on is not None and due_back_on < assigned_date:
+            raise AppError(
+                "The return-by date cannot be before the assigned date.")
         held = self._find_held_of_type(employee.employee_id, asset.asset_type)
         if held is not None:
             raise AppError(
@@ -41,8 +48,10 @@ class AssignmentService:
                 f"({held.serial_number})."
             )
         self._assets.change_status(asset.serial_number, AssetStatus.ASSIGNED)
-        assignment = Assignment(asset.serial_number,
-                                employee.employee_id, assigned_date)
+        assignment = Assignment(
+            asset.serial_number, employee.employee_id, assigned_date,
+            due_back_on=due_back_on,
+        )
         self._repository.add(assignment)
         return assignment
 
@@ -56,7 +65,7 @@ class AssignmentService:
             AssetStatus.AVAILABLE if condition == ReturnCondition.GOOD else AssetStatus.IN_REPAIR
         )
         asset = self._assets.change_status(
-            assignment.serial_number, new_status, via_return=True)
+            assignment.serial_number, new_status, via_return=True, on=returned_date)
         assignment.returned_date = returned_date
         assignment.return_condition = condition
         self._repository.update(assignment)
@@ -107,7 +116,7 @@ class AssignmentService:
 
     def holds_asset_type(self, employee_id: str, asset_type: AssetType) -> bool:
         return self._find_held_of_type(employee_id, asset_type) is not None
-    
+
     def held_serial_of_type(self, employee_id: str, asset_type: AssetType) -> str | None:
         held = self._find_held_of_type(employee_id, asset_type)
         return held.serial_number if held else None

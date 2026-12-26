@@ -48,7 +48,11 @@ class AssetService:
         return self._repository.list_all()
 
     def change_status(
-        self, serial_number: str, new_status: AssetStatus, via_return: bool = False
+        self,
+        serial_number: str,
+        new_status: AssetStatus,
+        via_return: bool = False,
+        on: date | None = None,
     ) -> Asset:
         asset = self.get_asset(serial_number)
         old_status = asset.status
@@ -62,12 +66,15 @@ class AssetService:
             )
         if new_status == AssetStatus.IN_REPAIR:
             asset.repair_count += 1
+            asset.repair_started_on = on or date.today()
+        elif old_status == AssetStatus.IN_REPAIR:
+            asset.repair_started_on = None
         asset.status = new_status
         self._repository.update(asset)
         return asset
 
-    def send_for_repair(self, serial_number: str) -> Asset:
-        return self.change_status(serial_number, AssetStatus.IN_REPAIR)
+    def send_for_repair(self, serial_number: str, on: date | None = None) -> Asset:
+        return self.change_status(serial_number, AssetStatus.IN_REPAIR, on=on)
 
     def mark_repair_complete(self, serial_number: str) -> Asset:
         asset = self.get_asset(serial_number)
