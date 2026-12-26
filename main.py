@@ -120,9 +120,9 @@ def build_context(data_dir: Path) -> AppContext:
     ai_validator = AIRequestValidator(
         ai_plan_service, ai_seat_repository, allocation_repository
     )
-
+    claim_repository = JsonClaimRepository(data_dir / "claims.json")
     reimbursement_service = ReimbursementService(
-        JsonClaimRepository(data_dir / "claims.json"),
+        claim_repository,
         employee_repository,
         approver_service,
         payouts=SimulatedPayoutService(),
@@ -135,8 +135,12 @@ def build_context(data_dir: Path) -> AppContext:
         license_service,
         assignment_service,
         employee_repository,
+        plans=ai_plan_service,
+        usages=usage_repository,
+        seats=ai_seat_repository,
+        requests=request_repository,
+        claims=claim_repository,
     )
-
     return AppContext(
         auth_service=AuthService(employee_repository),
         employee_service=employee_service,

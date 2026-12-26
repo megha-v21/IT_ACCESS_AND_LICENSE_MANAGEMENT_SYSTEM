@@ -260,7 +260,7 @@ class InsightServiceTest(unittest.TestCase):
             SimpleNamespace(list_licenses=lambda: [make_license(used=2)]),
             SimpleNamespace(active_assignments=lambda: [
                             assignment("E1", "L1")]),
-            SimpleNamespace(get=employees.get),
+            SimpleNamespace(list_all=lambda: list(employees.values())),
         )
         self.assertIn("Alice", service.ask(InsightQuestion.MOST_ASSETS, TODAY))
         self.assertTrue(service.get_insights(TODAY))

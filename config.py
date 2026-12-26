@@ -46,3 +46,9 @@ INSIGHT_OVERLAP_GROUPS = {
     "Design": ("figma", "sketch", "adobe xd"),
     "Cloud storage": ("dropbox", "onedrive", "google drive"),
 }
+
+INSIGHT_TOP_USERS = 3
+INSIGHT_BOTTLENECK_PENDING = 3  # approvals waiting before it counts as a bottleneck
+INSIGHT_SLOW_DECISION_DAYS = 3  # average days to decide before it counts as slow
+INSIGHT_REPEAT_VENDOR_CLAIMS = 3
+INSIGHT_REPEAT_VENDOR_DAYS = 90

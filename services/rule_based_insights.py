@@ -1,5 +1,6 @@
 from collections import Counter, defaultdict
 from fractions import Fraction
+from services import operations_insights as operations
 
 import config
 from models.asset import AssetStatus, AssetType
@@ -55,6 +56,11 @@ class RuleBasedInsightProvider(IInsightProvider):
             InsightQuestion.LOWEST_UTILIZATION: self._lowest_utilization,
             InsightQuestion.MOST_LAPTOPS_DEPARTMENT: self._most_laptops_department,
             InsightQuestion.EXPIRING_THIS_MONTH: self._expiring_this_month,
+            InsightQuestion.EXPIRING_THIS_MONTH: self._expiring_this_month,
+            InsightQuestion.MOST_AI_TOKENS_TEAM: operations.most_ai_tokens_team,
+            InsightQuestion.MOST_PENDING_APPROVALS: operations.most_pending_approvals,
+            InsightQuestion.IDLE_AI_SEATS: operations.idle_ai_seats,
+            InsightQuestion.REIMBURSED_THIS_QUARTER: operations.reimbursed_this_quarter,
         }
 
     def insights(self, data: InsightData) -> list[Insight]:
@@ -62,6 +68,9 @@ class RuleBasedInsightProvider(IInsightProvider):
             self._unused_licenses(data)
             + self._asset_replacements(data)
             + self._cost_suggestions(data)
+            + operations.ai_insights(data)
+            + operations.approval_insights(data)
+            + operations.claim_insights(data)
         )
 
     def answer(self, question: InsightQuestion, data: InsightData) -> str:
