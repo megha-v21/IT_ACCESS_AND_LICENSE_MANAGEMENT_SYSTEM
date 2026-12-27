@@ -30,6 +30,9 @@ from services.token_budget_service import TokenBudgetService
 from services.token_usage_service import TokenUsageService
 from services.top_up_service import TopUpService
 from services.usage_import import UsageImportService
+from services.insight_service import InsightService
+from services.audit_log import IAuditLog
+from services.dashboard_service import DashboardService
 
 
 @dataclass
@@ -64,3 +67,6 @@ class AppContext:
     top_up_service: TopUpService
     usage_import_service: UsageImportService
     reimbursement_service: ReimbursementService
+    insight_service: InsightService
+    audit_log: IAuditLog
+    dashboard_service: DashboardService

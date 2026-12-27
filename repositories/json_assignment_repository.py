@@ -17,6 +17,8 @@ def assignment_to_dict(assignment: Assignment) -> dict:
         "return_condition": (
             assignment.return_condition.value if assignment.return_condition else None
         ),
+        "due_back_on": (
+            assignment.due_back_on.isoformat() if assignment.due_back_on else None),
     }
 
 
@@ -29,6 +31,9 @@ def assignment_from_dict(data: dict) -> Assignment:
         assigned_date=date.fromisoformat(data["assigned_date"]),
         returned_date=date.fromisoformat(returned) if returned else None,
         return_condition=ReturnCondition(condition) if condition else None,
+        due_back_on=(
+            date.fromisoformat(data["due_back_on"])
+            if data.get("due_back_on") else None),
     )
 
 

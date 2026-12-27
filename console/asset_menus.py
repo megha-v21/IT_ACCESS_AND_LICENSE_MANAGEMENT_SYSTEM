@@ -1,6 +1,7 @@
 from collections.abc import Callable
 from enum import Enum
 
+from console.common import ask_optional_date
 from console.context import AppContext
 from console.input_helpers import ask, ask_date, ask_int
 from exceptions import AppError
@@ -129,8 +130,9 @@ def _assign(context: AppContext) -> None:
     serial = ask("Serial number: ")
     employee_id = ask("Employee ID: ")
     assigned_date = ask_date("Assigned date (YYYY-MM-DD): ")
+    due_back = ask_optional_date("Return by date (Enter if permanent): ")
     assignment = context.assignment_service.assign_asset(
-        serial, employee_id, assigned_date)
+        serial, employee_id, assigned_date, due_back_on=due_back)
     print(
         f"Asset {assignment.serial_number} assigned to {assignment.employee_id}.")
 
