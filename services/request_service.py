@@ -176,6 +176,9 @@ class RequestService:
             if r.employee_id == employee_id.strip()
         ]
 
+    def all_requests(self) -> list[Request]:
+        return self._requests.list_all()
+
     def _decide(
         self, request_id: str, decider_id: str, today: date,
         new_status: RequestStatus, comment: str | None,
